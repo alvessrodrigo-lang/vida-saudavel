@@ -83,7 +83,7 @@ with st.form("perfil_form"):
     tipo = st.multiselect(
         "Atividades praticadas",
         ["Caminhada","Corrida","Musculação","Bicicleta",
-         "Natação","Esportes","Dança","Exercícios em casa"]
+         "Natação","Esportes","Dança","Exercícios em casa""Pilates","hidro","natação","Cros-Fit"]
     )
 
     sentado = st.selectbox(
