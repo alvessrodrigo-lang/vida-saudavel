@@ -1,6 +1,7 @@
 
 import streamlit as st
 from datetime import date, timedelta
+import math
 
 st.set_page_config(
     page_title="Vida Saudável | Seu ponto de partida",
@@ -9,7 +10,10 @@ st.set_page_config(
     initial_sidebar_state="collapsed",
 )
 
-# ---------- VISUAL ----------
+# ==================================================
+# VISUAL
+# ==================================================
+
 st.markdown("""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&display=swap');
@@ -113,7 +117,11 @@ footer {
 </style>
 """, unsafe_allow_html=True)
 
-# ---------- CABEÇALHO ----------
+
+# ==================================================
+# CABEÇALHO
+# ==================================================
+
 st.markdown("""
 <div class="hero">
 <h1>🌿 Vida Saudável</h1>
@@ -127,7 +135,11 @@ st.info(
     "nem substitui orientação profissional."
 )
 
-# ---------- FORMULÁRIO ----------
+
+# ==================================================
+# FORMULÁRIO
+# ==================================================
+
 with st.form("perfil_form"):
 
     st.subheader("1. Sobre você")
@@ -136,16 +148,40 @@ with st.form("perfil_form"):
 
     with c1:
         nome = st.text_input("Nome", max_chars=50)
-        idade = st.number_input("Idade", 5, 110, 30)
-        peso = st.number_input("Peso (kg)", 10.0, 350.0, 70.0, step=0.5)
 
-    with c2:
-        genero = st.selectbox(
-            "Gênero (opcional)",
-            ["Prefiro não informar", "Feminino", "Masculino", "Outro"]
+        idade = st.number_input(
+            "Idade",
+            min_value=5,
+            max_value=110,
+            value=30
         )
 
-        altura = st.number_input("Altura (cm)", 80, 230, 170)
+        peso = st.number_input(
+            "Peso (kg)",
+            min_value=10.0,
+            max_value=350.0,
+            value=70.0,
+            step=0.5
+        )
+
+    with c2:
+
+        genero = st.selectbox(
+            "Gênero (opcional)",
+            [
+                "Prefiro não informar",
+                "Feminino",
+                "Masculino",
+                "Outro"
+            ]
+        )
+
+        altura = st.number_input(
+            "Altura (cm)",
+            min_value=80,
+            max_value=230,
+            value=170
+        )
 
         objetivo = st.selectbox(
             "Objetivo principal",
@@ -246,7 +282,11 @@ with st.form("perfil_form"):
 
     limitacao = st.radio(
         "Possui lesão, limitação ou orientação para evitar movimentos?",
-        ["Não", "Sim", "Não tenho certeza"]
+        [
+            "Não",
+            "Sim",
+            "Não tenho certeza"
+        ]
     )
 
     sintomas = st.multiselect(
@@ -270,16 +310,23 @@ with st.form("perfil_form"):
         use_container_width=True
     )
 
-# ---------- PROCESSAMENTO ----------
+
+# ==================================================
+# PROCESSAMENTO DO FORMULÁRIO
+# ==================================================
+
 if enviado:
 
     if not nome.strip():
+
         st.error("Informe seu nome.")
 
     elif not consentimento:
+
         st.error("Confirme a leitura do aviso.")
 
     else:
+
         st.session_state["resultado"] = {
             "nome": nome.strip(),
             "idade": int(idade),
@@ -298,15 +345,31 @@ if enviado:
             "sintomas": sintomas
         }
 
-# ---------- RESULTADO ----------
+
+# ==================================================
+# RESULTADOS
+# ==================================================
+
 if "resultado" in st.session_state:
 
     r = st.session_state["resultado"]
 
     st.divider()
+
     st.header(f"Seu ponto de partida, {r['nome']} 🌱")
 
-    # ---------- IMC ----------
+
+    # ==================================================
+    # IMC
+    # ==================================================
+
+    st.subheader("📊 Seu indicador corporal")
+
+    imc = r["peso"] / ((r["altura"] / 100) ** 2)
+
+    agua_min = None
+    agua_max = None
+
     if r["idade"] < 20:
 
         st.warning(
@@ -317,47 +380,127 @@ if "resultado" in st.session_state:
 
     else:
 
-        imc = r["peso"] / ((r["altura"] / 100) ** 2)
-
         if imc < 18.5:
             faixa = "Abaixo da faixa de referência"
+
         elif imc < 25:
             faixa = "Faixa de referência adequada"
+
         elif imc < 30:
             faixa = "Sobrepeso"
+
         elif imc < 35:
             faixa = "Obesidade classe I"
+
         elif imc < 40:
             faixa = "Obesidade classe II"
+
         else:
             faixa = "Obesidade classe III"
 
         a, b = st.columns(2)
 
-        a.metric("IMC", f"{imc:.1f} kg/m²")
-        b.metric("Classificação", faixa)
-
-        st.caption(
-            "O IMC é um indicador de triagem, não um diagnóstico."
+        a.metric(
+            "IMC",
+            f"{imc:.1f} kg/m²"
         )
 
-    # ---------- CAMINHADA ----------
+        b.metric(
+            "Classificação",
+            faixa
+        )
+
+        st.caption(
+            "O IMC é um indicador de triagem, não um diagnóstico. "
+            "A interpretação pode variar conforme idade e composição corporal."
+        )
+
+
+    # ==================================================
+    # ESTIMATIVA DE HIDRATAÇÃO
+    # ==================================================
+
     st.divider()
+
+    st.header("💧 Sua estimativa de hidratação")
+
+    if r["idade"] < 20:
+
+        st.info(
+            "Para menores de 20 anos, a necessidade de líquidos "
+            "depende da idade, crescimento e outros fatores. "
+            "Não aplicamos a fórmula de adultos."
+        )
+
+    elif imc >= 30:
+
+        st.warning(
+            "Como o IMC está na faixa de obesidade, calcular a "
+            "hidratação diretamente pelo peso atual pode superestimar "
+            "a necessidade. Por isso, não apresentamos uma meta "
+            "automática em litros. Uma avaliação individualizada "
+            "é mais adequada."
+        )
+
+    else:
+
+        agua_min = r["peso"] * 30 / 1000
+        agua_max = r["peso"] * 35 / 1000
+
+        a, b = st.columns(2)
+
+        a.metric(
+            "Referência inferior",
+            f"{agua_min:.2f} L"
+        )
+
+        b.metric(
+            "Referência superior",
+            f"{agua_max:.2f} L"
+        )
+
+        st.success(
+            f"Para o peso informado de {r['peso']:.1f} kg, "
+            f"a referência ilustrativa é de "
+            f"{agua_min:.2f} a {agua_max:.2f} litros de líquidos por dia."
+        )
+
+    st.caption(
+        "Estimativa educativa baseada em 30 a 35 ml por kg de peso, "
+        "não uma meta universal. Essa referência considera líquidos "
+        "totais, incluindo bebidas e água presente nos alimentos, "
+        "e não apenas água pura. A necessidade varia conforme clima, "
+        "atividade física, alimentação e condições de saúde. "
+        "Pessoas com doenças renais, cardíacas ou restrição de líquidos "
+        "devem seguir orientação profissional."
+    )
+
+
+    # ==================================================
+    # CAMINHADA
+    # ==================================================
+
+    st.divider()
+
     st.header("🚶 Seu indicador de movimento")
 
     if r["atividade"] == "Não pratico":
+
         minutos = 5
         frequencia = "Em dias alternados, se confortável."
 
     elif r["atividade"] == "Ocasionalmente":
+
         minutos = 10
         frequencia = "Comece com 2 a 3 dias na semana."
 
     elif r["atividade"] == "1 a 2 vezes por semana":
+
         minutos = 15
         frequencia = "Mantenha uma rotina possível."
 
     else:
+
         minutos = 20
         frequencia = "Alterne atividades e recuperação."
 
@@ -375,57 +518,93 @@ if "resultado" in st.session_state:
 
     else:
 
-        st.markdown('<div class="card">', unsafe_allow_html=True)
+        st.markdown(
+            '<div class="card">',
+            unsafe_allow_html=True
+        )
 
         c1, c2 = st.columns([1, 2])
 
         with c1:
+
             st.markdown("## ⏱️")
-            st.metric("Sugestão inicial", f"{minutos} min")
+
+            st.metric(
+                "Sugestão inicial",
+                f"{minutos} min"
+            )
 
         with c2:
+
             st.write("**Caminhada em ritmo confortável**")
             st.write(frequencia)
             st.write("Aumente gradualmente, conforme sua adaptação.")
 
-        st.markdown('</div>', unsafe_allow_html=True)
+        st.markdown(
+            '</div>',
+            unsafe_allow_html=True
+        )
 
     st.caption(
         "Esta é uma ideia inicial educativa, não uma prescrição. "
         "Interrompa a atividade diante de dor, tontura ou mal-estar."
     )
 
-    # ---------- HIDRATAÇÃO ----------
+
+    # ==================================================
+    # ACOMPANHAMENTO DE HIDRATAÇÃO
+    # ==================================================
+
     st.divider()
-    st.header("💧 Seu indicador de hidratação")
+
+    st.header("🚰 Meu consumo diário de água")
 
     st.write(
-        "Distribua a ingestão de água ao longo do dia. "
-        "A necessidade varia conforme clima, atividade e saúde."
+        "Registre quantos copos de água você consumiu hoje."
     )
 
     copos = st.select_slider(
-        "Quantos copos de água você já tomou hoje?",
-        options=list(range(0, 13)),
+        "Quantidade de copos de água consumidos",
+        options=list(range(0, 21)),
         value=0,
         key="copos_agua"
     )
 
-    progresso = copos / 12
+    litros_consumidos = copos * 0.25
 
-    st.progress(progresso)
+    st.metric(
+        "Água registrada hoje",
+        f"{litros_consumidos:.2f} litros"
+    )
 
-    st.write(
-        f"Registro ilustrativo: {copos} copos de 12 registrados."
+    st.progress(
+        copos / 20
     )
 
     st.caption(
-        "Os 12 copos representam apenas uma escala visual de registro, "
-        "não uma meta diária universal. Ajuste a hidratação às suas "
-        "necessidades e orientações profissionais."
+        "Para este registro, consideramos copos de 250 ml. "
+        "O acompanhamento é ilustrativo e não representa todo "
+        "o consumo de líquidos do dia."
     )
 
-    # ---------- ALIMENTAÇÃO ----------
+    if agua_min is not None:
+
+        st.write(
+            f"Referência estimada de líquidos totais: "
+            f"{agua_min:.2f} a {agua_max:.2f} litros."
+        )
+
+        st.info(
+            "Compare os registros de água com a referência apenas "
+            "como informação visual: bebidas e alimentos também "
+            "contribuem para a ingestão total de líquidos."
+        )
+
+
+    # ==================================================
+    # ALIMENTAÇÃO
+    # ==================================================
+
     st.divider()
 
     st.header(
@@ -433,11 +612,26 @@ if "resultado" in st.session_state:
     )
 
     alimentos = [
-        ("🍎 Frutas", "Maçã, banana, laranja, mamão e outras frutas."),
-        ("🥦 Verduras e legumes", "Brócolis, cenoura, couve, abóbora e tomate."),
-        ("🌾 Grãos e cereais", "Arroz, aveia, milho e outros alimentos variados."),
-        ("🫘 Leguminosas", "Feijão, lentilha, ervilha e grão-de-bico."),
-        ("🥜 Oleaginosas", "Castanhas, amendoim e nozes.")
+        (
+            "🍎 Frutas",
+            "Maçã, banana, laranja, mamão e outras frutas."
+        ),
+        (
+            "🥦 Verduras e legumes",
+            "Brócolis, cenoura, couve, abóbora e tomate."
+        ),
+        (
+            "🌾 Grãos e cereais",
+            "Arroz, aveia, milho e outros alimentos variados."
+        ),
+        (
+            "🫘 Leguminosas",
+            "Feijão, lentilha, ervilha e grão-de-bico."
+        ),
+        (
+            "🥜 Oleaginosas",
+            "Castanhas, amendoim e nozes."
+        )
     ]
 
     colunas = st.columns(3)
@@ -458,8 +652,13 @@ if "resultado" in st.session_state:
         "grupos alimentares ou adotar dietas restritivas."
     )
 
-    # ---------- ACOMPANHAMENTO SEMANAL ----------
+
+    # ==================================================
+    # ACOMPANHAMENTO SEMANAL
+    # ==================================================
+
     st.divider()
+
     st.header("📅 Meu acompanhamento semanal")
 
     st.write(
@@ -492,9 +691,11 @@ if "resultado" in st.session_state:
     chave_semana = str(inicio_semana)
 
     if "semanas" not in st.session_state:
+
         st.session_state["semanas"] = {}
 
     if chave_semana not in st.session_state["semanas"]:
+
         st.session_state["semanas"][chave_semana] = {}
 
     registros = st.session_state["semanas"][chave_semana]
@@ -508,11 +709,14 @@ if "resultado" in st.session_state:
         index=dia_atual
     )
 
-    st.write(f"**Hábitos de {dias[dia_escolhido]}**")
+    st.write(
+        f"**Hábitos de {dias[dia_escolhido]}**"
+    )
 
     for i, habito in enumerate(habitos):
 
         chave = f"{dia_escolhido}_{i}"
+
         valor = registros.get(chave, False)
 
         novo = st.checkbox(
@@ -524,7 +728,9 @@ if "resultado" in st.session_state:
         registros[chave] = novo
 
     total = len(habitos) * 7
+
     concluidos = sum(registros.values())
+
     percentual = concluidos / total
 
     st.subheader("Resumo da semana")
@@ -541,12 +747,16 @@ if "resultado" in st.session_state:
     )
 
     st.caption(
-        "O acompanhamento desta versão fica salvo somente durante "
-        "a sessão ativa do aplicativo. Ainda não há armazenamento "
-        "permanente entre sessões."
+        "O acompanhamento desta versão fica salvo somente "
+        "durante a sessão ativa do aplicativo. Ainda não há "
+        "armazenamento permanente entre sessões."
     )
 
-    # ---------- ALERTAS ----------
+
+    # ==================================================
+    # ALERTAS DE SEGURANÇA
+    # ==================================================
+
     sinais_alerta = any(
         s != "Nenhum desses" for s in r["sintomas"]
     )
@@ -567,18 +777,24 @@ if "resultado" in st.session_state:
             "à sua condição."
         )
 
-    # ---------- FINAL ----------
+
+    # ==================================================
+    # FINALIZAÇÃO
+    # ==================================================
+
     st.divider()
 
     if st.button("Refazer avaliação"):
 
         del st.session_state["resultado"]
+
         st.rerun()
 
     st.caption(
-        "Vida Saudável • Versão 2.1 • Informação educativa, "
+        "Vida Saudável • Versão 2.2 • Informação educativa, "
         "não substitui atendimento profissional."
     )
+
 
 else:
 
@@ -588,4 +804,3 @@ else:
         "Preencha sua avaliação para visualizar suas sugestões "
         "e seu acompanhamento."
     )
-
