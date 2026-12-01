@@ -564,10 +564,10 @@ if "resultado" in st.session_state:
     )
 
     copos = st.select_slider(
-        "Quantidade de copos de água consumidos",
-        options=list(range(0, 21)),
+        "Quantidade de litros de água consumidos",
+        options=list(range(0, 6)),
         value=0,
-        key="copos_agua"
+        key="litros_agua"
     )
 
     litros_consumidos = copos * 0.25
@@ -804,4 +804,3 @@ else:
         "Preencha sua avaliação para visualizar suas sugestões "
         "e seu acompanhamento."
     )
-
