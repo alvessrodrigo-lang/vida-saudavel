@@ -1,4 +1,3 @@
-
 import streamlit as st
 from datetime import date, timedelta
 import math
@@ -189,7 +188,8 @@ with st.form("perfil_form"):
                 "Melhorar o condicionamento",
                 "Criar rotina mais ativa",
                 "Melhorar a disposição",
-                "Cuidar do bem-estar"
+                "Cuidar do bem-estar",
+                "Ficar Monstrão"
             ]
         )
 
@@ -804,3 +804,4 @@ else:
         "Preencha sua avaliação para visualizar suas sugestões "
         "e seu acompanhamento."
     )
+
